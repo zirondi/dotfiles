@@ -50,7 +50,7 @@ A unified, declarative system monorepo managing personal workstations, cloud ser
 
 | Host | Architecture | OS Layer | Role / Highlights |
 | :--- | :--- | :--- | :--- |
-| **`macmini`** | `aarch64-darwin` | macOS + `nix-darwin` + AeroSpace | Workstation, Local LLM inference (Ollama), Homebrew, Touch ID SSH, Caps Lock Hyper key (Karabiner) |
+| **`macmini`** | `aarch64-darwin` | macOS + `nix-darwin` | Workstation, Local LLM inference (Ollama), Homebrew, Touch ID SSH, Caps Lock Hyper key (Karabiner) |
 | **`nitro5`** | `x86_64-linux` | NixOS 26.05 + i3 | Laptop Workstation, NVIDIA Prime offload, ABNT2 layout, Polkit Agent, Cmd-style shortcuts (xremap + keyd) |
 | **`hetzner`** | `x86_64-linux` | NixOS 26.05 | Cloud VPS (Helsinki), Disko automated partitioning, Edge proxy, Nextcloud (mail, calendar, contacts; tailnet only) |
 | **`rpi3`** | `aarch64-linux` | NixOS 26.05 | Low-power Edge Gateway, Pi-hole (DNS), Tailscale Subnet Router |
@@ -63,9 +63,8 @@ A unified, declarative system monorepo managing personal workstations, cloud ser
 .
 ├── flake.nix                  # Central flake outputs and host definitions
 ├── Justfile                   # Command runner wrapping scripts/ (`just --list`)
-├── AGENTS.md                  # Behavioral rules & guidelines for AI assistants
-├── TODO.md                    # Active roadmap, backlog, and commit staging
-├── agent_logs.md              # AI agent session handoff changelog
+├── CODING_STANDARDS.md        # What a reviewer checks in a diff
+├── docs/adr/                  # Architecture decisions (public = how; see ADR 0002)
 │
 ├── hosts/                     # Machine-specific hardware configurations
 │   ├── macmini/               # Apple Silicon M1 configuration
@@ -124,6 +123,9 @@ darwin-rebuild switch --flake .#macmini
 
 # On NixOS:
 sudo nixos-rebuild switch --flake .#nitro5
+
+# On NixOS, try a change until the next reboot without making it the boot default:
+just try
 ```
 
 ### 3. Deploying to Remote Hosts

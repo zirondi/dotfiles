@@ -20,11 +20,7 @@ Tailscale automatically assigns IPs from the Carrier-Grade NAT (CGNAT) space. Yo
 *   **Subnet:** `100.64.0.0/10`
 *   **IP Range:** `100.64.0.1` to `100.127.255.254`
 *   **Usage:** Secure, encrypted communication between your devices anywhere in the world.
-*   **Example Assignments (Auto-assigned by Tailscale):**
-    *   `100.69.134.71`: Raspberry Pi (`rpi3`, subnet router for `10.0.0.0/24`)
-    *   `100.115.88.115`: Hetzner VPS (`hetzner`)
-    *   `100.115.45.60`: Oracle Cloud VPS
-    *   `100.80.90.100`: Acer Nitro 5
+*   **Hosts and access policy:** the per-host addresses and who reaches whom live in the tailnet policy in the private repository (`docs/adr/0002-public-how-private-what.md`). In short: workstations reach everything, including the home LAN through the subnet route; servers (`tag:server`) reach each other and may only ping the workstations.
 
 ## 3. Container Networks (Podman / Docker)
 When you run containers (like Home Assistant, Pi-hole, Netdata), the container engine creates virtual networks for them to talk to each other. By default, they use the `172.16.x.x` space.

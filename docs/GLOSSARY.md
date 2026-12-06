@@ -35,7 +35,7 @@ One container definition inside a stack.
 _Avoid_: container (for the definition), stack
 
 **Exposure**:
-How a routed service is reached: tunnel, tailnet or public. Each routed service has exactly one.
+How a routed service is reached: tunnel, tailnet, public or relay. Each routed service has exactly one.
 _Avoid_: edge, access, visibility
 
 **Tunnel exposure**:
@@ -47,15 +47,26 @@ Reached only from the tailnet, at a per-host name.
 **Public exposure**:
 Reached directly on the host's public address.
 
+**Relay exposure**:
+Reached on a cloud host's public address, which forwards the connection over the tailnet to the host that runs the service. For email and raw TCP/UDP from home, which the tunnel cannot carry. Decided in `docs/adr/0001-home-first-infrastructure.md`, not built yet.
+
 ## Moving work
 
 **Switch**:
 Applying this repo's configuration to the host you are on.
 _Avoid_: rebuild, apply (for the whole act)
 
+**Try**:
+Activating the configuration on the NixOS host you are on until its next reboot, without making it the boot default. A switch makes it stay.
+_Avoid_: test (for this act)
+
 **Deploy**:
 Applying the configuration to a remote host: a NixOS rebuild, a stack upload, or both.
 _Avoid_: push, ship, switch (for a remote host)
+
+**Release**:
+Choosing the commit the servers should run, by moving the `deploy` branch to it. Decided in `docs/adr/0003-ci-and-automatic-deploy.md`, not built yet.
+_Avoid_: publish, ship, promote
 
 **Stack upload**:
 The part of a deploy that copies stacks to a server and restarts the ones named.

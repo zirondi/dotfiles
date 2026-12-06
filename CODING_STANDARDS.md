@@ -5,7 +5,7 @@ The rules a reviewer checks in a diff of this repo, on top of what `just check` 
 ## Everywhere
 
 - Match the surrounding code: its comment density, naming and idiom. Comments are short and say why, not what.
-- Each file stays in its language: the agent files, `configs/design/` and code comments in English; `ORDEM.md`, `TODO.md`, `reminders.md`, `agent_logs.md` and handoffs in Portuguese.
+- Each file stays in its language: `configs/design/`, `docs/` and code comments in English. The agent files and the backlog live in the private repository (`docs/adr/0002-public-how-private-what.md`).
 - Domain terms follow the glossaries in `GLOSSARY-MAP.md`; a word listed under _Avoid_ is a finding.
 
 ## Nix
@@ -28,7 +28,7 @@ The rules a reviewer checks in a diff of this repo, on top of what `just check` 
 
 ## Stacks
 
-- The stack follows `docs/agents/compose.md`: template, hardening, timezone, one exposure and its network, secrets only as `*.sops.yaml`.
+- The stack follows the compose conventions (`services/.template`): template, hardening, timezone, one exposure and its network, secrets only as `*.sops.yaml`.
 - The inventories in `docs/` reflect any network or stack change in the same diff.
 
 ## Docs
