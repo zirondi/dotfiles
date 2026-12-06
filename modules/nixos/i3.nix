@@ -79,6 +79,8 @@ in
   # file instead of the module's.
   systemd.user.services.picom.serviceConfig.ExecStart =
     lib.mkForce "${lib.getExe config.services.picom.package} --config ${picomConf}";
+  # X only: the niri session (modules/nixos/niri.nix) composites itself
+  systemd.user.services.picom.unitConfig.ConditionEnvironment = "!WAYLAND_DISPLAY";
 
   # Bluetooth item in the eww bar (blueman-manager on right click)
   hardware.bluetooth.enable = true;

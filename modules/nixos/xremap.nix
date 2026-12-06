@@ -28,14 +28,30 @@
         config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/configs/xremap/config.yml";
     };
 
-  # Runs in the X session (needs DISPLAY to know the focused window's class)
+  # Runs in the X session (needs DISPLAY to know the focused window's class);
+  # the niri session gets xremap-niri below instead
   systemd.user.services.xremap = {
+    unitConfig.ConditionEnvironment = "!WAYLAND_DISPLAY";
     description = "xremap (Cmd-style shortcuts, configs/xremap/config.yml)";
     wantedBy = [ "graphical-session.target" ];
     partOf = [ "graphical-session.target" ];
     after = [ "graphical-session.target" ];
     serviceConfig = {
       ExecStart = ''${lib.getExe pkgs.xremap.x11} --watch=device,config --device "keyd virtual keyboard" %h/.config/xremap/config.yml'';
+      Restart = "on-failure";
+      RestartSec = 2;
+    };
+  };
+  # Same mapping in the niri session (modules/nixos/niri.nix), with the niri
+  # build that reads the focused window's app-id over niri's IPC
+  systemd.user.services.xremap-niri = {
+    unitConfig.ConditionEnvironment = "WAYLAND_DISPLAY";
+    description = "xremap for niri (Cmd-style shortcuts, configs/xremap/config.yml)";
+    wantedBy = [ "graphical-session.target" ];
+    partOf = [ "graphical-session.target" ];
+    after = [ "graphical-session.target" ];
+    serviceConfig = {
+      ExecStart = ''${lib.getExe pkgs.xremap.niri} --watch=device,config --device "keyd virtual keyboard" %h/.config/xremap/config.yml'';
       Restart = "on-failure";
       RestartSec = 2;
     };
@@ -53,7 +69,7 @@
     description = "Restart xremap after configs/xremap/config.yml changes";
     serviceConfig = {
       Type = "oneshot";
-      ExecStart = "${pkgs.systemd}/bin/systemctl --user try-restart xremap.service";
+      ExecStart = "${pkgs.systemd}/bin/systemctl --user try-restart xremap.service xremap-niri.service";
     };
   };
 }

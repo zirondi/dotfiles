@@ -1,0 +1,242 @@
+// niri config for the nitro5 (modules/nixos/niri.nix links it to
+// ~/.config/niri/config.kdl; niri reloads it on save).
+//
+// Starting point, 2026-11-21: niri's own default config (v26.04,
+// resources/default-config.kdl) plus Noctalia's niri settings
+// (docs.noctalia.dev, Compositor settings → Niri), trimmed. Options and
+// actions: https://niri-wm.github.io/niri/Configuration:-Introduction
+//
+// Keys follow configs/design/KEYMAP.md, not niri's defaults:
+// - WM layer is $mod = Super+Ctrl (Caps Lock held, keyd). Bare Super+letter
+//   cannot be a niri bind here: xremap turns it into Ctrl+letter for apps
+//   (configs/xremap/config.yml) before niri sees it.
+// - App layer (Super alone) only for what macOS does with Cmd: launcher,
+//   window switcher, log out, screenshots.
+
+input {
+    keyboard {
+        xkb {
+            // Same as services.xserver.xkb in hosts/nitro5/default.nix
+            layout "br"
+            variant "nodeadkeys"
+        }
+        // Same timings as the X session (autoRepeatDelay 225, interval 33 ms)
+        repeat-delay 225
+        repeat-rate 30
+        numlock
+    }
+
+    // No natural scroll, as on the Mac (com.apple.swipescrolldirection 0)
+    // and in the i3 session
+    touchpad {
+        tap
+    }
+
+    // No pointer acceleration, as on the Mac (com.apple.mouse.linear 1) and in
+    // the i3 session (modules/nixos/desktop.nix); configs/peripherals/g703-hero.md
+    mouse {
+        accel-profile "flat"
+    }
+
+    focus-follows-mouse max-scroll-amount="0%"
+}
+
+// Outputs: `niri msg outputs` lists the names. Example:
+// output "eDP-1" {
+//     mode "1920x1080@120.030"
+//     scale 1
+// }
+
+layout {
+    gaps 12
+    center-focused-column "never"
+
+    preset-column-widths {
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+    }
+    default-column-width { proportion 0.5; }
+
+    focus-ring {
+        width 3
+        active-color "#7fc8ff"
+        inactive-color "#505050"
+    }
+
+    border {
+        off
+    }
+
+    shadow {
+        on
+        softness 30
+        spread 5
+        offset x=0 y=5
+        color "#0007"
+    }
+}
+
+// Noctalia: bar, dock, launcher, notifications, OSDs, lock, wallpaper.
+// Started here (not by systemd) so it never runs in the i3 session.
+spawn-at-startup "noctalia"
+
+prefer-no-csd
+
+screenshot-path "~/Pictures/Screenshots/Screenshot %Y-%m-%d %H-%M-%S.png"
+
+hotkey-overlay {
+    skip-at-startup
+}
+
+window-rule {
+    // Rounded corners (Noctalia's suggestion)
+    geometry-corner-radius 12
+    clip-to-geometry true
+}
+
+// Noctalia's settings window floats
+window-rule {
+    match app-id="dev.noctalia.Noctalia"
+    open-floating true
+    default-column-width { fixed 1080; }
+    default-window-height { fixed 920; }
+}
+
+// Password menu (KEYMAP $mod+P), floating and centered as in i3
+window-rule {
+    match app-id="^rbw-menu$"
+    open-floating true
+}
+
+window-rule {
+    match app-id=r#"firefox$"# title="^Picture-in-Picture$"
+    open-floating true
+}
+
+// Steam Big Picture (what Sunshine's "Steam Big Picture" app opens) and
+// Proton games start fullscreen instead of as a half-width column
+window-rule {
+    match app-id="^steam$" title="^Steam Big Picture Mode$"
+    match app-id="^steam_app_"
+    open-fullscreen true
+}
+
+// Noctalia: let notification actions and window activation through
+debug {
+    honor-xdg-activation-with-invalid-serial
+}
+
+binds {
+    Mod+Ctrl+Shift+Slash { show-hotkey-overlay; }
+
+    // --- App layer (Super = Cmd) ---
+    Mod+Space hotkey-overlay-title="Launcher" { spawn-sh "noctalia msg panel-toggle launcher"; }
+    Mod+Tab hotkey-overlay-title="Window switcher" { spawn-sh "noctalia msg window-switcher hold"; }
+    Mod+Shift+Tab { spawn-sh "noctalia msg window-switcher hold reverse"; }
+    Mod+Shift+Q hotkey-overlay-title="Log out / power" { spawn-sh "noctalia msg panel-toggle session"; }
+    // niri copies every screenshot to the clipboard and saves it too, so
+    // KEYMAP's to-clipboard variants ($mod+Shift+3/4) are not bound: those
+    // keys move columns to workspaces here
+    Mod+Shift+3 { screenshot-screen; }
+    Mod+Shift+4 { screenshot; }
+    Mod+Shift+5 { screenshot; }
+    Print { screenshot; }
+
+    // --- Lesson capture (KEYMAP "Classroom terminal") ---
+    // OBS captures niri's dynamic cast target once; F9 points it at the
+    // focused window (kitty or the browser), so OBS needs no scene switch
+    F9 hotkey-overlay-title="Cast this window (OBS)" { set-dynamic-cast-window; }
+    Shift+F9 hotkey-overlay-title="Stop casting" { clear-dynamic-cast-target; }
+
+    // --- WM layer ($mod = Super+Ctrl, Caps held) ---
+    Mod+Ctrl+Return hotkey-overlay-title="Terminal" { spawn "kitty"; }
+    Mod+Ctrl+Shift+Q repeat=false { close-window; }
+    Mod+Ctrl+Q hotkey-overlay-title="Lock screen" { spawn-sh "noctalia msg session lock"; }
+    Mod+Ctrl+B hotkey-overlay-title="Toggle bar" { spawn-sh "noctalia msg bar-toggle"; }
+    Mod+Ctrl+S hotkey-overlay-title="Control center" { spawn-sh "noctalia msg panel-toggle control-center"; }
+    Mod+Ctrl+P hotkey-overlay-title="Password menu" { spawn-sh "kitty --class rbw-menu --title rbw-menu -o remember_window_size=no -o initial_window_width=100c -o initial_window_height=24c -o confirm_os_window_close=0 zsh -lc 'rbw-menu || { echo; read -k1 \"?[rbw-menu falhou] tecle algo para fechar \" }'"; }
+    Mod+Ctrl+O repeat=false { toggle-overview; }
+
+    // Up/down leave the column for the next workspace at its edge (KEYMAP.md)
+    Mod+Ctrl+H     { focus-column-left; }
+    Mod+Ctrl+J     { focus-window-or-workspace-down; }
+    Mod+Ctrl+K     { focus-window-or-workspace-up; }
+    Mod+Ctrl+L     { focus-column-right; }
+    Mod+Ctrl+Left  { focus-column-left; }
+    Mod+Ctrl+Down  { focus-window-or-workspace-down; }
+    Mod+Ctrl+Up    { focus-window-or-workspace-up; }
+    Mod+Ctrl+Right { focus-column-right; }
+
+    Mod+Ctrl+Shift+H     { move-column-left; }
+    Mod+Ctrl+Shift+J     { move-window-down-or-to-workspace-down; }
+    Mod+Ctrl+Shift+K     { move-window-up-or-to-workspace-up; }
+    Mod+Ctrl+Shift+L     { move-column-right; }
+    Mod+Ctrl+Shift+Left  { move-column-left; }
+    Mod+Ctrl+Shift+Down  { move-window-down-or-to-workspace-down; }
+    Mod+Ctrl+Shift+Up    { move-window-up-or-to-workspace-up; }
+    Mod+Ctrl+Shift+Right { move-column-right; }
+
+    // Monitors (KEYMAP: $mod + , / .)
+    Mod+Ctrl+Comma        { focus-monitor-left; }
+    Mod+Ctrl+Period       { focus-monitor-right; }
+    Mod+Ctrl+Shift+Comma  { move-column-to-monitor-left; }
+    Mod+Ctrl+Shift+Period { move-column-to-monitor-right; }
+
+    // Workspaces (niri keeps a vertical stack per monitor)
+    Mod+Ctrl+U { focus-workspace-down; }
+    Mod+Ctrl+I { focus-workspace-up; }
+    Mod+Ctrl+Shift+U { move-column-to-workspace-down; }
+    Mod+Ctrl+Shift+I { move-column-to-workspace-up; }
+    Mod+Ctrl+1 { focus-workspace 1; }
+    Mod+Ctrl+2 { focus-workspace 2; }
+    Mod+Ctrl+3 { focus-workspace 3; }
+    Mod+Ctrl+4 { focus-workspace 4; }
+    Mod+Ctrl+5 { focus-workspace 5; }
+    Mod+Ctrl+6 { focus-workspace 6; }
+    Mod+Ctrl+7 { focus-workspace 7; }
+    Mod+Ctrl+8 { focus-workspace 8; }
+    Mod+Ctrl+9 { focus-workspace 9; }
+    Mod+Ctrl+Shift+1 { move-column-to-workspace 1; }
+    Mod+Ctrl+Shift+2 { move-column-to-workspace 2; }
+    Mod+Ctrl+Shift+3 { move-column-to-workspace 3; }
+    Mod+Ctrl+Shift+4 { move-column-to-workspace 4; }
+    Mod+Ctrl+Shift+5 { move-column-to-workspace 5; }
+    Mod+Ctrl+Shift+6 { move-column-to-workspace 6; }
+    Mod+Ctrl+Shift+7 { move-column-to-workspace 7; }
+    Mod+Ctrl+Shift+8 { move-column-to-workspace 8; }
+    Mod+Ctrl+Shift+9 { move-column-to-workspace 9; }
+    Mod+Ctrl+WheelScrollDown cooldown-ms=150 { focus-workspace-down; }
+    Mod+Ctrl+WheelScrollUp   cooldown-ms=150 { focus-workspace-up; }
+
+    // Columns and sizes
+    Mod+Ctrl+BracketLeft  { consume-or-expel-window-left; }
+    Mod+Ctrl+BracketRight { consume-or-expel-window-right; }
+    Mod+Ctrl+R       { switch-preset-column-width; }
+    Mod+Ctrl+Shift+R { switch-preset-window-height; }
+    Mod+Ctrl+Minus { set-column-width "-10%"; }
+    Mod+Ctrl+Equal { set-column-width "+10%"; }
+    Mod+Ctrl+Shift+Minus { set-window-height "-10%"; }
+    Mod+Ctrl+Shift+Equal { set-window-height "+10%"; }
+    Mod+Ctrl+M { maximize-column; }
+    Mod+Ctrl+F { fullscreen-window; }
+    Mod+Ctrl+C { center-column; }
+    Mod+Ctrl+W { toggle-column-tabbed-display; }
+    Mod+Ctrl+Shift+Space { toggle-window-floating; }
+    Mod+Ctrl+Shift+F { switch-focus-between-floating-and-tiling; }
+
+    // Media and brightness keys, with Noctalia's on-screen display
+    XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "noctalia msg volume-up"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn-sh "noctalia msg volume-down"; }
+    XF86AudioMute        allow-when-locked=true { spawn-sh "noctalia msg volume-mute"; }
+    XF86AudioMicMute     allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"; }
+    XF86AudioPlay        allow-when-locked=true { spawn-sh "playerctl play-pause"; }
+    XF86AudioPrev        allow-when-locked=true { spawn-sh "playerctl previous"; }
+    XF86AudioNext        allow-when-locked=true { spawn-sh "playerctl next"; }
+    XF86MonBrightnessUp   allow-when-locked=true { spawn-sh "noctalia msg brightness-up"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn-sh "noctalia msg brightness-down"; }
+
+    // Escape hatches
+    Mod+Escape allow-inhibiting=false { toggle-keyboard-shortcuts-inhibit; }
+    Ctrl+Alt+Delete { quit; }
+}
