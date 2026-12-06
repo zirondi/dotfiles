@@ -32,6 +32,16 @@ switch:
       sudo nixos-rebuild switch --flake "{{flake}}#$(hostname)"
     fi
 
+# Activate the configuration on this machine until the next reboot, without making it the boot default (NixOS only)
+try:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [ "$(uname)" = "Darwin" ]; then
+      echo "darwin-rebuild has no test mode: use 'just switch', and 'sudo darwin-rebuild --rollback' to undo" >&2
+      exit 1
+    fi
+    sudo nixos-rebuild test --flake "{{flake}}#$(hostname)"
+
 # Deploy to a remote host: `just deploy hetzner --nix` or `just deploy hetzner --svc n8n`
 deploy host *args:
     "{{flake}}/scripts/deploy.sh" {{host}} {{args}}

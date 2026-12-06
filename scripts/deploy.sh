@@ -168,6 +168,25 @@ elif [[ "$MODE" == "--all" || "$MODE" == "--nix" ]]; then
   echo "✅ NixOS rebuild successful!"
 fi
 
+if [[ "$MODE" == "--all" || "$MODE" == "--nix" ]]; then
+  # The booted kernel, initrd and modules differ from the new generation's
+  REBOOT_NEEDED="$(ssh "$TARGET" '
+    for f in initrd kernel kernel-modules; do
+      if [ "$(readlink -f /run/booted-system/$f)" != "$(readlink -f /run/current-system/$f)" ]; then
+        echo yes
+        exit 0
+      fi
+    done
+    echo no
+  ' || true)"
+
+  if [ "$REBOOT_NEEDED" = "yes" ]; then
+    echo "⚠️  The kernel or initrd changed: reboot $TARGET to load it."
+    echo "   Podman can keep containers as 'Up' with no process after a reboot."
+    echo "   Once it is back, run: ./scripts/check-containers.sh $TARGET"
+  fi
+fi
+
 if [[ "$MODE" == "--all" || "$MODE" == "--svc" ]]; then
   echo "🐳 [2/2] Stack upload..."
   

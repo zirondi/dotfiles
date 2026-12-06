@@ -122,6 +122,8 @@ fi
 for net in tunnel-network public-network socket-proxy; do
   $CONTAINER_CLI network inspect "$net" >/dev/null 2>&1 || $CONTAINER_CLI network create "$net"
 done
+$CONTAINER_CLI network inspect untrusted-network >/dev/null 2>&1 ||
+  $CONTAINER_CLI network create --internal untrusted-network
 
 # Values scripts/deploy.sh exports on a real host
 export INSTANCE_HOST="${INSTANCE_HOST:-localhost}"
