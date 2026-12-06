@@ -11,16 +11,22 @@ This table is the source of truth for keyboard shortcuts across hosts. The confi
 | `configs/xremap/config.yml` | Cmd-style app shortcuts on Linux (`Super+C` → `Ctrl+C`, ...) |
 | `configs/kitty/linux.conf` | Cmd-style shortcuts inside Kitty on Linux |
 
+**Planned change** (`decisions/0004-window-management-per-platform.md`): on the MacBook, Rectangle replaces AeroSpace and only snaps windows; on Linux, niri replaces i3. The WM layer below then stops being shared: each platform's column is rewritten when its new window manager lands, and until then the tables describe `macmini` and `nitro5` as they are. Since 2026-11-14 AeroSpace and SketchyBar are off on `macmini` (configs kept, modules not imported), so the macOS column below is dormant; Rectangle is not installed yet.
+
 ## Principle: macOS is the reference
 
-Everything is built around **Cmd**. macOS behavior can barely be changed, so macOS defines the shortcut and Linux adapts to it: **`Super` on Linux plays the role of `Cmd`**. The long-term setup is a MacBook Air as the laptop and a NixOS PC as the main machine, so both directions get daily use.
+Everything is built around **Cmd**. macOS behavior can barely be changed, so macOS defines the shortcut and Linux adapts to it: **`Super` on Linux plays the role of `Cmd`**. The planned setup is a MacBook Pro as the laptop and a NixOS tower at the desk, sharing one keyboard through a USB switch, so both directions get daily use.
 
 There are two layers, both on Cmd:
 
 1. **App layer: `Cmd+key`.** Native on macOS. On Linux, `xremap` translates `Super+key` to `Ctrl+key` in every app except terminals, where Kitty handles `Super` itself. Translations use `exact_match`, so `Super+Ctrl+key` (the WM layer) is never touched.
 2. **WM layer: `$mod` = `Cmd+Ctrl`** (`Super+Ctrl` on Linux). macOS already uses this chord for system actions (fullscreen, lock screen), and apps rarely bind it. `Cmd+Option` is avoided: browsers use it for DevTools and tab switching.
 
-**PC keyboards:** keyd swaps left `Alt` and `Super` (keycaps swapped physically too), so the key next to the space bar is `Super` = `Cmd`, as on a Mac keyboard. Muscle memory follows position. Right `Alt` stays `AltGr` for ABNT2 symbols.
+**PC keyboards:** keyd swaps left `Alt` and `Super` (keycaps swapped physically too), so the key next to the space bar is `Super` = `Cmd`, as on a Mac keyboard. Muscle memory follows position. Right `Alt` stays `AltGr` for ABNT2 symbols on the nitro5's built-in keyboard.
+
+**The shared desk keyboard** (`decisions/0004`): US International on both systems (`U.S. International – PC` on macOS, `us` with the `intl` variant on Linux). A fixed PC keyboard (the Logitech G915) keeps the keyd swap on Linux and gets a Karabiner rule for that device alone on macOS, swapping `Option` and `Cmd`. A programmable keyboard (the planned custom split) sends the Mac order from its firmware, so macOS needs nothing and keyd must skip it by device ID.
+
+**The shared desk mouse** (Logitech G703 Hero): same settings on both systems, no pointer acceleration and no natural scroll; the values and how to apply them are in `configs/peripherals/g703-hero.md`.
 
 **Hyper key:** Caps Lock is a tap-hold key on both systems. **Tap = `Escape`**, **hold = `Cmd+Ctrl`** (`$mod`), so `Caps+J` equals `Cmd+Ctrl+J`. `Shift+Caps` toggles Caps Lock. Escape is sent on key release.
 
@@ -28,8 +34,8 @@ There are two layers, both on Cmd:
 
 | Keys | Action | AeroSpace | i3 |
 | :--- | :--- | :--- | :--- |
-| `$mod` + `h` `j` `k` `l` / arrows | Focus left, down, up, right | `focus` | `focus` |
-| `$mod+Shift` + `h` `j` `k` `l` / arrows | Move window | `move` | `move` |
+| `$mod` + `h` `j` `k` `l` / arrows | Focus left, down, up, right. On niri, down/up past the column's edge goes to the next workspace (`focus-window-or-workspace-*`) | `focus` | `focus` |
+| `$mod+Shift` + `h` `j` `k` `l` / arrows | Move window. On niri, down/up past the column's edge takes it to the next workspace (`move-window-*-or-to-workspace-*`) | `move` | `move` |
 | `$mod` + `1`…`9`, `0` | Go to workspace 1…10 | `workspace N` | `workspace number N` |
 | `$mod+Option` + `1`…`9`, `0` | Send window to workspace (not `$mod+Shift`: `Cmd+Ctrl+Shift+3/4` are macOS screenshots) | `move-node-to-workspace` | `move container to workspace` |
 | `$mod+Tab` | Previous workspace (back and forth) | `workspace-back-and-forth` | `workspace back_and_forth` |
@@ -86,6 +92,7 @@ Only in the classroom kitty opened by `scripts/aula` (`configs/aula/kitty.conf`)
 | :--- | :--- | :--- | :--- |
 | `Cmd` + `F1` `F2` `F3` `F4` | Font size 18 / 22 / 26 / 30 pt, chosen by how the projector reads from the back of the room | kitty `cmd+fN` | kitty `cmd+fN` (`Super`) |
 | `Cmd` + `1`…`4` | Tab N (slides, terminal, scoreboard of the class session) | kitty default | `configs/kitty/linux.conf` |
+| `F9` (`F10`) | What the lesson's OBS shows. Linux on niri: `F9` casts the focused window (OBS captures niri's dynamic cast target), `Shift+F9` stops. Elsewhere: OBS scene hotkeys, `F9` kitty, `F10` browser (`rise-aula-hash/obs/gerar-cena.py`) | OBS hotkeys | niri `set-dynamic-cast-window`; i3: OBS hotkeys |
 | `Cmd+T` | New tab with the class shell and its own history panel (name it with `rotulo B …`) | kitty `combine` | same, `Super` |
 | `Cmd` + `=` `-` `0` | Font size one step up / down, back to 22 pt (the app-layer zoom keys) | kitty `cmd+equal` `cmd+minus` `cmd+0` | same, `Super` |
 

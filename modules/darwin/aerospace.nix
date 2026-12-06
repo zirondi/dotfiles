@@ -6,6 +6,9 @@
 }:
 
 {
+  # Not imported by flake.nix since 2026-11-14 (configs/design/decisions/
+  # 0004-window-management-per-platform.md); kept so it can come back.
+  #
   # --- AeroSpace: i3-like tiling window manager for macOS ---
   # Keys: configs/design/KEYMAP.md. The config is configs/aerospace/aerospace.toml,
   # linked out of the store so edits apply with $mod+Shift+C (no rebuild).

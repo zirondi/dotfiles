@@ -253,8 +253,6 @@
             ./modules/darwin/ollama.nix
             ./modules/darwin/podman.nix
             ./modules/darwin/keyboard.nix
-            ./modules/darwin/aerospace.nix
-            ./modules/darwin/sketchybar.nix
             ./modules/darwin/desktop.nix
             ./modules/darwin/backup.nix
             ./modules/darwin/cloudflared.nix

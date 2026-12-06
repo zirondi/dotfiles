@@ -6,6 +6,9 @@
 }:
 
 {
+  # Not imported by flake.nix since 2026-11-14 (configs/design/decisions/
+  # 0004-window-management-per-platform.md); kept so it can come back.
+  #
   # --- SketchyBar: status bar replacing the macOS menu bar ---
   # Twin of the eww bar on Linux (configs/eww); layout and look in configs/design/THEME.md. The config
   # lives in configs/sketchybar/, linked out of the store.
