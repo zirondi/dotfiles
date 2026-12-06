@@ -11,11 +11,11 @@
 # cannot write to the store: bump version and hash here instead.
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "notproton";
-  version = "1.2.0";
+  version = "1.2.7";
 
   src = fetchurl {
     url = "https://github.com/NotProtonNot/NotProton/releases/download/v${finalAttrs.version}/NotProton.zip";
-    hash = "sha256-wHdHParpoEmlHdA5opCMfAYfYw1YYop0rE6Kn25bLgk=";
+    hash = "sha256-2gRca0B8ImQpf6KjX66oh2i/f5jOSNvESbYcYogfnks=";
   };
 
   nativeBuildInputs = [ unzip ];

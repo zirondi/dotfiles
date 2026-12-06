@@ -28,6 +28,7 @@
     coreutils
     curl
     git
+    diff-so-fancy # Pager and diffFilter in configs/git/config
     lazydocker
     neovim
     tmux # Detachable sessions for long rebuilds/deploys over SSH

@@ -5,7 +5,7 @@
       "repo": "nixpkgs",
       "url": "https://github.com/NixOS/nixpkgs",
       "licence": "NONE-FOUND",
-      "sha": "39ad350a0602fa0a58a544344e3e9187526ea45c",
+      "sha": "e21fec321d73511849707a7585e4ea155ee4bf40",
       "paths": [
         "nixos/modules",
         "nixos/doc/manual"
