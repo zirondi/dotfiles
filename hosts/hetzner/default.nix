@@ -80,6 +80,16 @@
   # Keep user services (rootless Podman) running after SSH logout
   users.users.zirondi.linger = true;
 
+  # Start the rootless compose containers again after a reboot. The Podman
+  # package ships this unit, but nothing enables it.
+  systemd.user.services.podman-restart.wantedBy = [ "default.target" ];
+
+  # Traefik publishes its tailnet entrypoint on the Tailscale address, which
+  # tailscaled assigns only after the user manager has started the containers.
+  # Without this the bind fails at boot, podman-restart fails, and systemd
+  # kills the containers it was still starting (seen 2026-11-19).
+  boot.kernel.sysctl."net.ipv4.ip_nonlocal_bind" = 1;
+
   # ── Basic packages ──
   environment.systemPackages = with pkgs; [
     vim
