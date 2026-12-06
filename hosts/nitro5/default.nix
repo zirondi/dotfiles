@@ -21,6 +21,7 @@
     ../../modules/nixos/keyd.nix
     ../../modules/nixos/desktop.nix
     ../../modules/nixos/i3.nix
+    ../../modules/nixos/niri.nix # niri session next to i3, Noctalia surfaces
     ../../modules/nixos/xremap.nix
     ./hdmi-1080p.nix # HDMI fallback for monitors without EDID (Displays menu)
     ./rise-lab.nix # RISE class mode (specialisation, off by default)
@@ -53,8 +54,11 @@
   console.keyMap = "br-abnt2";
   # Load the ABNT2 keymap in the initrd too: the LUKS passphrase is typed there
   console.earlySetup = true;
-  # Compressed swap in RAM (20 GB); no swap partition on the LUKS disk
+  # Compressed swap in RAM (half the RAM, ~10.7 GB); no swap partition on the
+  # LUKS disk. lz4 instead of the default zstd: it compresses less but costs
+  # far less CPU, which games already saturate on this machine
   zramSwap.enable = true;
+  zramSwap.algorithm = "lz4";
   services.xserver.xkb = {
     layout = "br";
     variant = "nodeadkeys";
@@ -84,12 +88,23 @@
     # `nvidia-offload blender` to put the viewport on the NVIDIA card
     blender
     freecad # CAD
+    deadlock-mod-manager # Mods for Deadlock (Steam, below)
   ];
 
   # Steam (also turns on 32-bit graphics libraries). Games run on the AMD iGPU
   # by default; put `nvidia-offload %command%` in a game's launch options to
   # use the NVIDIA card (PRIME offload, hosts/nitro5/nvidia.nix)
   programs.steam.enable = true;
+
+  # Sunshine: game-stream host for Moonlight on the macmini. Reached only over
+  # the tailnet, where the firewall below already lets the macmini in, so no
+  # port is opened (openFirewall stays off). capSysAdmin allows KMS capture of
+  # the display the AMD iGPU drives. Pair from the web UI on the nitro5
+  # (https://localhost:47990).
+  services.sunshine = {
+    enable = true;
+    capSysAdmin = true;
+  };
 
   # Allow unfree packages for Nitro 5
   nixpkgs.config.allowUnfreePredicate =
@@ -101,6 +116,10 @@
       "1password"
       "1password-gui"
       "1password-cli"
+      "claude-code"
+      "claude-desktop"
+      "discord"
+      "discord-unwrapped"
       "google-chrome"
     ]
     || lib.hasPrefix "nvidia" name
@@ -131,6 +150,19 @@
   services.openssh.extraConfig = ''
     Match Address 10.0.0.0/24,100.125.15.85
       PermitRootLogin prohibit-password
+  '';
+
+  # --- Tailnet firewall ---
+  # Only the macmini gets through on tailscale0, instead of the whole tailnet
+  # (modules/nixos/common.nix trusts tailscale0 on every host). The tailnet
+  # policy (configs/tailscale/policy.hujson) already keeps the servers out;
+  # this holds if that policy is ever loosened. Replies to connections the
+  # nitro5 opens still pass (ESTABLISHED is accepted before extraCommands),
+  # and so do pings (allowPing). "lo" is the firewall module's own entry.
+  networking.firewall.trustedInterfaces = lib.mkForce [ "lo" ];
+  networking.firewall.extraCommands = ''
+    iptables -A nixos-fw -i tailscale0 -s 100.125.15.85 -j nixos-fw-accept
+    ip6tables -A nixos-fw -i tailscale0 -s fd7a:115c:a1e0::b428:f56 -j nixos-fw-accept
   '';
 
   # After first boot: sudo tailscale up

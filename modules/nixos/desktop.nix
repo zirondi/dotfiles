@@ -14,6 +14,7 @@
   environment.systemPackages = with pkgs; [
     kitty # Terminal; config in configs/kitty, linked by modules/shared/home.nix
     screenkey # Shortcuts on screen in the classroom terminal (scripts/aula); KeyCastr on macOS
+    obs-studio # Lesson capture for the Meet (scenes generated per lesson); the "obs" cask on macOS
     networkmanagerapplet # nm-applet (tray) and nm-connection-editor
     pavucontrol # Sound settings and per-app volume
     pulseaudio # pactl (PipeWire's pulse server has no client tools of its own)
@@ -21,10 +22,20 @@
     polkit_gnome # Graphical authentication agent (below)
     google-chrome # Streaming (DRM) and Google sign-in; unfree, allowed in hosts/nitro5
     (callPackage ../../pkgs/helium/package.nix { }) # Browser; AppImage wrapped in pkgs/helium
+    pear-desktop # YouTube Music player
+    discord # Voice and text chat; unfree, allowed in hosts/nitro5; the "discord" cask on macOS
+    piper # DPI and polling rate of the desk mouse (ratbagd, below); G HUB on macOS
+    (callPackage ../../pkgs/claude-desktop/package.nix { }) # Official .deb unpacked in pkgs/claude-desktop; unfree, allowed per host
   ];
 
   # Kitty's font (configs/kitty/kitty.conf); macOS gets it from Homebrew
   fonts.packages = [ pkgs.cascadia-code ];
+
+  # --- Desk mouse, same as the Mac (configs/peripherals/g703-hero.md) ---
+  # No pointer acceleration in the i3 session; niri sets its own in config.kdl.
+  # ratbagd lets Piper write DPI and rate to the mouse's onboard profile.
+  services.libinput.mouse.accelProfile = "flat";
+  services.ratbagd.enable = true;
 
   # GTK and many apps keep their settings in dconf; without it they reset
   programs.dconf.enable = true;

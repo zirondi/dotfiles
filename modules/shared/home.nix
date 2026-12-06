@@ -18,6 +18,8 @@ in
     ".config/kitty".source = config.lib.file.mkOutOfStoreSymlink "${dotfilesPath}/configs/kitty";
     ".config/nvim".source = config.lib.file.mkOutOfStoreSymlink "${dotfilesPath}/configs/nvim";
     ".config/git".source = config.lib.file.mkOutOfStoreSymlink "${dotfilesPath}/configs/git";
+    ".config/peripherals".source =
+      config.lib.file.mkOutOfStoreSymlink "${dotfilesPath}/configs/peripherals";
     ".config/starship.toml".source =
       config.lib.file.mkOutOfStoreSymlink "${dotfilesPath}/configs/starship/starship.toml";
 

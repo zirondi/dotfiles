@@ -270,6 +270,12 @@
         };
       }
       {
+        name = "moonlight"; # Game-stream client for Sunshine on the nitro5
+        args = {
+          appdir = "/Applications/Brew Apps/Games";
+        };
+      }
+      {
         name = "pcsx2";
         args = {
           appdir = "/Applications/Brew Apps/Games";

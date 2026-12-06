@@ -59,5 +59,7 @@
     ]
     # Master-password prompt and clipboard backends used by rbw-menu
     ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isDarwin [ pinentry_mac ]
-    ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [ xclip ];
+    ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [ xclip ]
+    # macOS gets Claude Code from Homebrew (claude-code cask); unfree, allowed per host
+    ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [ claude-code ];
 }
