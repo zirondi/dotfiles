@@ -9,9 +9,9 @@
 #   - Sync (22000/tcp + quic) binds exclusively to the Tailscale address;
 #     global discovery, local announcements, relays and NAT traversal are off,
 #     and no public firewall ports are opened (tailscale0 is trusted).
-#   - Web UI binds to 127.0.0.1:8384 and is exposed over the tailnet only via
-#     Traefik (https://syncthing.hetzner.leazirondi.com.br) using
-#     host.containers.internal from rootless Podman.
+#   - Web UI binds to the Tailscale IP (100.115.88.115:8384, never public IP)
+#     and is exposed over the tailnet via Traefik
+#     (https://syncthing.hetzner.leazirondi.com.br).
 let
   tailnetIp = "100.115.88.115";
   domain = "syncthing.hetzner.leazirondi.com.br";
@@ -43,7 +43,7 @@ let
         syncthing:
           loadBalancer:
             servers:
-              - url: "http://host.containers.internal:8384"
+              - url: "http://${tailnetIp}:8384"
   '';
 in
 {
@@ -58,12 +58,12 @@ in
     # without Nix wiping them on rebuild.
     overrideDevices = false;
     overrideFolders = false;
-    guiAddress = "127.0.0.1:8384";
+    guiAddress = "${tailnetIp}:8384";
 
     settings = {
       gui = {
-        # Safe here because GUI listens strictly on 127.0.0.1:8384 and is only
-        # reachable through Traefik on the tailnet HTTPS entrypoint.
+        # Safe here because GUI binds strictly to the Tailscale IP and is
+        # fronted by Traefik on the tailnet HTTPS entrypoint.
         insecureSkipHostcheck = true;
       };
       options = {

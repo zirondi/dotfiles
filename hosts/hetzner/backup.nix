@@ -16,6 +16,10 @@
 #   vaultwarden  SQLite online backup (backup.sqlite, as zirondi)
 #   stalwart   stopped while Restic reads its RocksDB directory, started again
 #              in cleanup (a few seconds without SMTP; senders retry)
+#   kanidm     in-process online backup ([online_backup] in server.toml) writes
+#              daily snapshots to backups/ at 03:00 BRT; db/ is not read live
+#   calibre    SQLite online backups for app.db, cwa.db and metadata.db (as
+#              zirondi); full config/ and library/ are backed up, ingest/ is not
 let
   volumes = "/home/zirondi/volumes";
   podman = "${config.virtualisation.podman.package}/bin/podman";
@@ -42,11 +46,32 @@ in
       "${volumes}/nextcloud/html/data"
       "${volumes}/nextcloud/html/custom_apps"
       "${volumes}/nextcloud/html/themes"
+      # Kanidm online snapshots and internal TLS certs (live db/ is excluded)
+      "${volumes}/kanidm/backups"
+      "${volumes}/kanidm/certs"
+      # Calibre-Web-Automated config and full library (SQLite DBs dumped below;
+      # transient Syncthing ingest/ is intentionally excluded)
+      "${volumes}/calibre-web/config"
+      "${volumes}/calibre-web/library"
     ];
 
-    sqlite.vaultwarden = {
-      path = "${volumes}/vaultwarden/data/db.sqlite3";
-      owner = "zirondi";
+    sqlite = {
+      vaultwarden = {
+        path = "${volumes}/vaultwarden/data/db.sqlite3";
+        owner = "zirondi";
+      };
+      calibre_app = {
+        path = "${volumes}/calibre-web/config/app.db";
+        owner = "zirondi";
+      };
+      calibre_cwa = {
+        path = "${volumes}/calibre-web/config/cwa.db";
+        owner = "zirondi";
+      };
+      calibre_metadata = {
+        path = "${volumes}/calibre-web/library/metadata.db";
+        owner = "zirondi";
+      };
     };
 
     exclude = [

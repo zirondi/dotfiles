@@ -10,6 +10,7 @@
   imports = [
     ./disk-config.nix # disko handles hardware/filesystem config
     ./backup.nix # daily Restic backup to Google Drive
+    ./syncthing.nix # native Syncthing ingest hub (tailnet-only)
     (modulesPath + "/profiles/qemu-guest.nix") # CRITICAL: Loads VirtIO drivers for cloud VMs
   ];
 
@@ -122,6 +123,7 @@
     enable = true;
     allowedTCPPorts = [
       2222 # CTF SSH (admin SSH port is opened by services.openssh)
+      443 # HTTPS (Traefik public entrypoint for DNS-only services)
       25 # SMTP (Inbound/Outbound direto para outros servidores de e-mail)
       465 # SMTPS (envio autenticado dos clientes, TLS implícito)
       993 # IMAPS (Acesso seguro à caixa de entrada)
