@@ -136,7 +136,7 @@
         };
       }
       {
-        name = "balenaetcher";
+        name = "etcher";
         args = {
           appdir = "/Applications/Brew Apps/Ferramentas";
         };
@@ -309,12 +309,6 @@
       }
       {
         name = "homebrew/cask/transmission";
-        args = {
-          appdir = "/Applications/Brew Apps/Media";
-        };
-      }
-      {
-        name = "legcord";
         args = {
           appdir = "/Applications/Brew Apps/Media";
         };
