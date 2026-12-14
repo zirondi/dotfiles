@@ -154,6 +154,7 @@
             ./modules/shared/cli-dev.nix
             ./modules/shared/ferdium.nix
             ./modules/shared/calendar.nix
+            ./modules/shared/syncthing.nix
 
             # NVIDIA module and disk layout — only on real hardware
             ./hosts/nitro5/nvidia.nix
@@ -183,6 +184,7 @@
             ./modules/shared/cli-dev.nix
             ./modules/shared/ferdium.nix
             ./modules/shared/calendar.nix
+            ./modules/shared/syncthing.nix
             vscode-server.nixosModules.default
             (
               {
@@ -249,6 +251,7 @@
             ./modules/shared/cli-dev.nix
             ./modules/shared/ferdium.nix
             ./modules/shared/calendar.nix
+            ./modules/shared/syncthing.nix
             ./modules/darwin/homebrew.nix
             ./modules/darwin/ollama.nix
             ./modules/darwin/podman.nix
