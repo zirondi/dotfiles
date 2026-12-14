@@ -242,41 +242,70 @@ if [[ "$MODE" == "--all" || "$MODE" == "--svc" ]]; then
         --exclude="secrets/*" \
         "$SVC_LOCAL_DIR/" "$TARGET:~/services/$SVC/"
         
-      echo "   🔐 Decrypting SOPS secrets for $SVC..."
-      ssh "$TARGET" "bash -c '
-        set -e
-        cd ~/services/$SVC
+      echo "   🔐 Decrypting SOPS secrets and starting $SVC..."
+      ssh "$TARGET" "bash -s -- '$SVC' '$FLAKE_HOST'" <<'REMOTE_EOF'
+        set -euo pipefail
+        SVC="$1"
+        FLAKE_HOST="$2"
+        cd ~/services/"$SVC"
+
+        secrets_changed=false
         if ls secrets/*.sops.yaml 1> /dev/null 2>&1; then
           for sops_file in secrets/*.sops.yaml; do
-            plain_file=\"\${sops_file%.sops.yaml}\"
-            echo \"      -> Decrypting \$sops_file to \$plain_file\"
-            rm -f \"\$plain_file\"
+            plain_file="${sops_file%.sops.yaml}"
+            tmp_file="${plain_file}.tmp"
+            echo "      -> Decrypting $sops_file to $plain_file"
             # The age identity is derived from the SSH host key and only ever lives
             # in the root process environment (never written to disk).
-            sudo bash -c \"SOPS_AGE_KEY=\\\$(ssh-to-age -private-key -i /etc/ssh/ssh_host_ed25519_key) sops --output-type binary -d \$sops_file\" > \"\$plain_file\"
-            chmod 444 \"\$plain_file\"
+            sudo bash -c "SOPS_AGE_KEY=\$(ssh-to-age -private-key -i /etc/ssh/ssh_host_ed25519_key) sops --output-type binary -d '$sops_file'" > "$tmp_file"
+            chmod 444 "$tmp_file"
+            if [ ! -f "$plain_file" ] || ! cmp -s "$tmp_file" "$plain_file"; then
+              mv -f "$tmp_file" "$plain_file"
+              secrets_changed=true
+            else
+              rm -f "$tmp_file"
+            fi
           done
         fi
-      '"
-      
-      echo "   🚀 Starting $SVC..."
-      ssh "$TARGET" "bash -c '
-        set -e
-        cd ~/services/$SVC
+
+        images_changed=false
+        if ! grep -qE '^[[:space:]]*build:' compose.yml; then
+          while IFS= read -r img; do
+            [ -n "$img" ] || continue
+            before="$(podman image inspect --format '{{.Id}}' "$img" 2>/dev/null || true)"
+            podman pull -q "$img" >/dev/null 2>&1 || true
+            after="$(podman image inspect --format '{{.Id}}' "$img" 2>/dev/null || true)"
+            if [ -n "$before" ] && [ -n "$after" ] && [ "$before" != "$after" ]; then
+              echo "      -> Image updated: $img"
+              images_changed=true
+            fi
+          done < <(grep -E '^[[:space:]]*image:[[:space:]]*' compose.yml | awk '{print $2}' | sort -u)
+        fi
+
         if [ -f secrets/tunnel_token ]; then
-          export TUNNEL_TOKEN=\$(cat secrets/tunnel_token)
+          export TUNNEL_TOKEN
+          TUNNEL_TOKEN="$(cat secrets/tunnel_token)"
         fi
         if [ -f secrets/tunnel_token_unesp ]; then
-          export TUNNEL_TOKEN_UNESP=\$(cat secrets/tunnel_token_unesp)
+          export TUNNEL_TOKEN_UNESP
+          TUNNEL_TOKEN_UNESP="$(cat secrets/tunnel_token_unesp)"
         fi
-        export DOCKER_SOCK=\"/run/user/\$(id -u)/podman/podman.sock\"
-        export INSTANCE_HOST=\"$FLAKE_HOST\"
+        export DOCKER_SOCK="/run/user/$(id -u)/podman/podman.sock"
+        export INSTANCE_HOST="$FLAKE_HOST"
         # Addresses the Traefik entrypoints are bound to (empty when the host
         # has no tailnet address; only the traefik stack requires them)
-        export TAILNET_IP=\"\$(tailscale ip -4 2>/dev/null | head -n 1)\"
-        export PUBLIC_IP=\"\$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n \"s/.* src \\([0-9.]*\\).*/\\1/p\")\"
-        podman-compose up -d --build
-      '"
+        export TAILNET_IP
+        TAILNET_IP="$(tailscale ip -4 2>/dev/null | head -n 1 || true)"
+        export PUBLIC_IP
+        PUBLIC_IP="$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' || true)"
+
+        up_args=(up -d --build)
+        if $secrets_changed || $images_changed; then
+          echo "      -> Recreating containers (secrets_changed=$secrets_changed, images_changed=$images_changed)"
+          up_args+=(--force-recreate)
+        fi
+        podman-compose "${up_args[@]}"
+REMOTE_EOF
     done
   fi
 fi
