@@ -81,8 +81,25 @@
   users.users.zirondi.linger = true;
 
   # Start the rootless compose containers again after a reboot. The Podman
-  # package ships this unit, but nothing enables it.
-  systemd.user.services.podman-restart.wantedBy = [ "default.target" ];
+  # package ships this unit, but nothing enables it. Wait for the host network
+  # and DNS before starting lingering user managers and containers, otherwise
+  # pasta can start before DHCP/DNS and leave host.containers.internal broken.
+  systemd.services.systemd-user-sessions = {
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+  };
+  systemd.user.services.podman-restart = {
+    wantedBy = [ "default.target" ];
+    serviceConfig.ExecStartPre = pkgs.writeShellScript "wait-host-network" ''
+      for _ in $(${pkgs.coreutils}/bin/seq 1 30); do
+        if ${pkgs.iproute2}/bin/ip -4 route show default | ${pkgs.gnugrep}/bin/grep -q . \
+          && ${pkgs.gnugrep}/bin/grep -q '^nameserver ' /etc/resolv.conf; then
+          exit 0
+        fi
+        ${pkgs.coreutils}/bin/sleep 1
+      done
+    '';
+  };
 
   # Traefik publishes its tailnet entrypoint on the Tailscale address, which
   # tailscaled assigns only after the user manager has started the containers.
