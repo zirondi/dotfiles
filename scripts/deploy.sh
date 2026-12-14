@@ -299,6 +299,13 @@ if [[ "$MODE" == "--all" || "$MODE" == "--svc" ]]; then
         export PUBLIC_IP
         PUBLIC_IP="$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' || true)"
 
+        # Podman refuses to create missing host bind-mount directories (unlike
+        # Docker). Ensure every ${HOME}/volumes/... directory exists before up.
+        while IFS= read -r vol_rel; do
+          [ -n "$vol_rel" ] || continue
+          mkdir -p "$HOME/$vol_rel"
+        done < <({ grep -Eo '\$\{HOME\}/volumes/[a-zA-Z0-9_/-]+' compose.yml || true; } | sed 's|^\${HOME}/||' | sort -u)
+
         up_args=(up -d --build)
         if $secrets_changed || $images_changed; then
           echo "      -> Recreating containers (secrets_changed=$secrets_changed, images_changed=$images_changed)"
