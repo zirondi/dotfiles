@@ -35,6 +35,10 @@ Host hetzner helsinki
 	Port 42721
 	IdentityFile ~/.ssh/main
   	IdentitiesOnly yes
+	# Its sshd offers an ssh-mldsa44-ed25519 host key. Learned into known_hosts,
+	# that type makes Go's SSH library (Podman, the deploy builder) reject the
+	# whole file. Until the PQ host keys get their own file, don't learn it.
+	UpdateHostKeys no
 
 Host github
 	User git
@@ -55,6 +59,8 @@ Host kindle
 	# Legacy support for older OpenSSH versions
     PubkeyAcceptedAlgorithms +ssh-rsa
     HostKeyAlgorithms +ssh-rsa
+	# The Kindle's old server has no post-quantum key exchange: OpenSSH's default list
+	KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group14-sha256
 
 # Raspberry Pi 3b+ (NixOS)
 Host rpi3
@@ -84,3 +90,12 @@ Host nitro5
   	IdentitiesOnly yes
 	# Forcing ipv4
 	AddressFamily inet
+
+# Post-quantum key exchange only. Last on purpose: the first value ssh reads
+# wins, so a host above can still set its own list (the Kindle does). This
+# also overrides macOS's /etc/ssh/crypto/apple.conf, which puts the classical
+# ecdh-sha2-nistp256 first ("KexAlgorithms ^ecdh-sha2-nistp256") and made
+# GitHub negotiate it. A server without these fails loudly with "no matching
+# key exchange method"; give it its own block above instead of widening this.
+Host *
+	KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com
